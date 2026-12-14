@@ -1,0 +1,31 @@
+{#
+  Ehab Jasser — Centered statement (brand line / short intro)
+| Variable              | Type    | Description                     |
+|-----------------------|---------|---------------------------------|
+| component.eyebrow     | ?string | Small label above the title     |
+| component.title       | ?string | Statement / title               |
+| component.description | ?string | Paragraph                       |
+| component.button_text | ?string | Button label                    |
+| component.url         | ?string | Button link                     |
+| component.cream_bg    | bool    | Soft cream background           |
+#}
+<section component-id="{{ componentId }}" data-testid="store-home-ej-intro"
+         class="s-block ej-intro {{ component.cream_bg ? 'ej-section--cream' : '' }}">
+    <div class="container">
+        <div class="ej-intro__inner">
+            {% if component.eyebrow %}
+                <span class="ej-eyebrow">{{ component.eyebrow }}</span>
+            {% endif %}
+            {% if component.title %}
+                <h2 class="ej-title ej-title--lg">{{ component.title }}</h2>
+            {% endif %}
+            <span class="ej-rule" aria-hidden="true"></span>
+            {% if component.description %}
+                <p class="ej-text">{{ component.description | nl2br }}</p>
+            {% endif %}
+            {% if component.button_text %}
+                <a href="{{ component.url ?: '#' }}" class="ej-btn">{{ component.button_text }}</a>
+            {% endif %}
+        </div>
+    </div>
+</section>

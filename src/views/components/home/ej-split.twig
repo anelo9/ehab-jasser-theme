@@ -1,0 +1,38 @@
+{#
+  Ehab Jasser — Story block: image on one side, text on the other
+| Variable              | Type    | Description                                  |
+|-----------------------|---------|----------------------------------------------|
+| component.image       | string  | Image (1000×1200)                            |
+| component.eyebrow     | ?string | Small label above the title                  |
+| component.title       | ?string | Section title                                |
+| component.description | ?string | Paragraph                                    |
+| component.link_text   | ?string | Link label                                   |
+| component.url         | ?string | Link                                         |
+| component.image_end   | bool    | Put the image on the other side              |
+| component.cream_bg    | bool    | Soft cream background behind the section     |
+#}
+{% set split_image = component.image ?: 'images/ej-split.jpg' | asset %}
+<section component-id="{{ componentId }}" data-testid="store-home-ej-split"
+         class="s-block ej-split {{ component.image_end ? 'ej-split--reverse' : '' }} {{ component.cream_bg ? 'ej-section--cream' : '' }}">
+    <div class="container">
+        <div class="ej-split__grid">
+            <div class="ej-split__media">
+                <img src="{{ split_image }}" alt="{{ (component.title ?: store.name) | e('html_attr') }}" loading="lazy">
+            </div>
+            <div class="ej-split__content">
+                {% if component.eyebrow %}
+                    <span class="ej-eyebrow">{{ component.eyebrow }}</span>
+                {% endif %}
+                {% if component.title %}
+                    <h2 class="ej-title">{{ component.title }}</h2>
+                {% endif %}
+                {% if component.description %}
+                    <p class="ej-text">{{ component.description | nl2br }}</p>
+                {% endif %}
+                {% if component.link_text %}
+                    <a href="{{ component.url ?: '#' }}" class="ej-link">{{ component.link_text }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,43 @@
+{#
+  Ehab Jasser — Collection tiles (tall image cards with a title under each)
+| Variable                    | Type     | Description                     |
+|-----------------------------|----------|---------------------------------|
+| component.eyebrow           | ?string  | Small label above the title     |
+| component.title             | ?string  | Section title                   |
+| component.items             | object[] | Tiles                           |
+| component.items[].image     | string   | Image (800×1000)                |
+| component.items[].title     | ?string  | Tile title                      |
+| component.items[].subtitle  | ?string  | Small line under the title      |
+| component.items[].url       | ?string  | Link                            |
+#}
+{% set tiles = component.items|default([]) %}
+<section component-id="{{ componentId }}" data-testid="store-home-ej-collections" class="s-block ej-collections">
+    <div class="container">
+        {% if component.eyebrow or component.title %}
+            <div class="ej-section-head">
+                {% if component.eyebrow %}
+                    <span class="ej-eyebrow">{{ component.eyebrow }}</span>
+                {% endif %}
+                {% if component.title %}
+                    <h2 class="ej-title">{{ component.title }}</h2>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="ej-collections__grid ej-collections__grid--{{ tiles|length > 4 ? 4 : (tiles|length > 0 ? tiles|length : 3) }}">
+            {% for item in tiles %}
+                <a href="{{ item.url ?: '#' }}" class="ej-tile" aria-label="{{ (item.title ?: 'collection-' ~ loop.index) | e('html_attr') }}">
+                    <span class="ej-tile__media">
+                        <img src="{{ item.image ?: 'images/ej-tile.jpg' | asset }}" alt="{{ (item.title ?: store.name) | e('html_attr') }}" loading="lazy">
+                    </span>
+                    {% if item.title %}
+                        <span class="ej-tile__title">{{ item.title }}</span>
+                    {% endif %}
+                    {% if item.subtitle %}
+                        <span class="ej-tile__subtitle">{{ item.subtitle }}</span>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
