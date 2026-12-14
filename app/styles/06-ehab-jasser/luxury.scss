@@ -194,6 +194,9 @@
 .ej-showcase {
   position: relative;
   background: var(--ej-dark);
+  // keeps the side dots inside the showcase at its end; `clip` (not `hidden`)
+  // so the sticky dots still stick
+  overflow: clip;
 }
 
 .ej-screen {
@@ -529,6 +532,14 @@ body.ej-header-over {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
   &--1 { grid-template-columns: minmax(0, 1fr); }
+
+  // Phones (2 columns): an odd last tile takes the whole row, in a wider shape.
+  @media (max-width: 767px) {
+    > .ej-tile:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      .ej-tile__media { aspect-ratio: 16 / 10; }
+    }
+  }
 
   @media (min-width: 768px) {
     &--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

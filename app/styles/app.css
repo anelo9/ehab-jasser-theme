@@ -2,9 +2,12 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 /* Ehab Jasser fonts, self-hosted (headings and the ej-* blocks only; body keeps --font-main). */
-@import "@fontsource/ibm-plex-sans-arabic/300.css";
-@import "@fontsource/ibm-plex-sans-arabic/400.css";
-@import "@fontsource/lora/400.css";
+/* Only the Arabic and Latin subsets, to keep the theme small. */
+@import "@fontsource/ibm-plex-sans-arabic/arabic-300.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-300.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-400.css";
+@import "@fontsource/lora/latin-400.css";
 @import "./app.scss";
 
 /* RTL-specific font */
