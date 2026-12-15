@@ -6,6 +6,7 @@ import { parseSlideVideo, youtubeEmbedUrl, type SlideVideo } from '../../../lib/
 import { useMotionAllowed } from '../../../hooks/useMotionAllowed';
 import { useHydrated } from '../../../hooks/useHydrated';
 import { EjButton, Placeholder, fieldLink, text } from './shared';
+import { useEjMusic } from './useEjMusic';
 
 /**
  * Ehab Jasser — Showcase (`home.ej-showcase`).
@@ -15,8 +16,13 @@ import { EjButton, Placeholder, fieldLink, text } from './shared';
  * (crossfade): a photo stays `image_seconds` (or its own `seconds`), a video file
  * plays to its end, a YouTube video stays `seconds` (20 by default). Only the
  * screen in view plays; the others pause, so phones don't download every video.
- * Controls: big play/pause, pause, sound, fullscreen, one progress bar per item,
+ * Controls (small, at the bottom): pause, sound, fullscreen, one progress bar per item,
  * and side dots that stay in view while the three screens scroll by.
+ * Scrolling between screens follows the reference: the media moves at about a
+ * quarter of the scroll speed (the next screen slides over it) and the text of
+ * each screen fades up as it comes into view.
+ * Optional background music (`music_url`) plays while the showcase is on screen;
+ * the sound button mutes it.
  */
 
 const SLIDE_WIDTHS = [640, 828, 1080, 1280, 1920] as const;
@@ -27,6 +33,8 @@ interface MediaItem {
   mobile_image?: string;
   video?: string;
   seconds?: number | string;
+  /** Show the whole photo / video on wide screens (for portrait media) over a blurred copy. */
+  contain?: boolean;
 }
 
 interface ScreenData {
@@ -45,6 +53,8 @@ export interface EjShowcaseProps {
     white_logo?: boolean;
     show_dots?: boolean;
     position?: number;
+    music_url?: string;
+    music_volume?: number | string;
     [key: string]: unknown;
   };
 }
@@ -114,6 +124,7 @@ function Screen({
   imageSeconds,
   motionAllowed,
   screenRef,
+  music,
 }: {
   screen: ScreenData;
   index: number;
@@ -121,6 +132,8 @@ function Screen({
   imageSeconds: number;
   motionAllowed: boolean;
   screenRef: (el: HTMLElement | null) => void;
+  /** Background music of the block: when set, the sound button controls it and videos stay muted. */
+  music?: { audible: boolean; toggle: () => void };
 }) {
   const { t } = useTranslation();
   const items: MediaItem[] = screen.media.length ? screen.media : [{}];
@@ -132,10 +145,15 @@ function Screen({
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const ytRefs = useRef<(HTMLIFrameElement | null)[]>([]);
   const [active, setActive] = useState(0);
+  // The slide fading out keeps its motion going instead of snapping back.
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const activeRef = useRef(0);
   const [visible, setVisible] = useState(false);
+  const [shown, setShown] = useState(false); // text fades up when the screen comes into view
   const [near, setNear] = useState(first); // load media once the screen is close
   const [userPaused, setUserPaused] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [videoMuted, setMuted] = useState(true);
+  const muted = music ? true : videoMuted;
   const [progress, setProgress] = useState(0); // 0..1 for a playing video file
   const [cycle, setCycle] = useState(0); // restarts the progress animation
 
@@ -159,12 +177,18 @@ function Screen({
     const el = rootRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setVisible(true);
+      setShown(true);
       setNear(true);
       return;
     }
-    const view = new IntersectionObserver(([e]) => setVisible(e.intersectionRatio >= 0.5), {
-      threshold: [0, 0.5, 1],
-    });
+    const view = new IntersectionObserver(
+      ([e]) => {
+        setVisible(e.intersectionRatio >= 0.5);
+        if (e.intersectionRatio >= 0.3) setShown(true);
+        else if (!e.isIntersecting) setShown(false);
+      },
+      { threshold: [0, 0.3, 0.5, 1] }
+    );
     const pre = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), {
       rootMargin: '100% 0px',
     });
@@ -176,9 +200,19 @@ function Screen({
     };
   }, []);
 
+  // Only for the length of the crossfade, so a slide that comes back restarts its motion.
+  useEffect(() => {
+    if (leaving === null) return;
+    const id = window.setTimeout(() => setLeaving(null), 1400);
+    return () => window.clearTimeout(id);
+  }, [leaving, cycle]);
+
   const go = useCallback(
     (i: number) => {
-      setActive(((i % items.length) + items.length) % items.length);
+      const next = ((i % items.length) + items.length) % items.length;
+      if (next !== activeRef.current) setLeaving(activeRef.current);
+      activeRef.current = next;
+      setActive(next);
       setProgress(0);
       setCycle((c) => c + 1);
     },
@@ -259,7 +293,7 @@ function Screen({
   return (
     <article
       ref={setRoot}
-      className={`ej-screen${showPaused ? ' is-paused' : ''}${muted ? '' : ' is-unmuted'}`}
+      className={`ej-screen${showPaused ? ' is-paused' : ''}${muted && !music?.audible ? '' : ' is-unmuted'}${shown ? ' is-in' : ''}`}
       data-screen={index + 1}
       aria-label={screen.title}
     >
@@ -271,7 +305,15 @@ function Screen({
           return (
             // A settings list whose items have no id.
             // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-            <div key={i} className={`ej-slide${isActive ? ' is-active' : ''}`}>
+            <div
+              key={i}
+              className={`ej-slide${isActive ? ' is-active' : ''}${!isActive && i === leaving ? ' is-leaving' : ''}${
+                item.contain ? ' ej-slide--contain' : ''
+              }`}
+            >
+              {item.contain && poster && (
+                <span className="ej-slide__backdrop" style={{ backgroundImage: `url("${poster}")` }} aria-hidden="true" />
+              )}
               {item.image || !video ? (
                 item.image ? (
                   <picture>
@@ -342,18 +384,7 @@ function Screen({
         <EjButton label={screen.button} to={screen.url} light large />
       </div>
 
-      {hasVideo && (
-        <button
-          type="button"
-          className="ej-screen__bigplay"
-          aria-label={t('blocks.ej.play_pause', 'Play / pause')}
-          onClick={() => setUserPaused((p) => !p)}
-        >
-          {showPaused ? <PlayIcon /> : <PauseIcon />}
-        </button>
-      )}
-
-      {(hasVideo || many) && (
+      {(hasVideo || many || music) && (
         <div className="ej-screen__controls">
           <button
             type="button"
@@ -401,25 +432,39 @@ function Screen({
             </div>
           )}
 
-          {hasVideo && (
+          {(hasVideo || music) && (
             <div className="ej-screen__controls-end">
-              <button
-                type="button"
-                className="ej-ctrl"
-                aria-label={t('blocks.ej.sound', 'Sound')}
-                aria-pressed={!muted}
-                onClick={() => setMuted((m) => !m)}
-              >
-                {muted ? <MutedIcon /> : <SoundIcon />}
-              </button>
-              <button
-                type="button"
-                className="ej-ctrl"
-                aria-label={t('blocks.ej.fullscreen', 'Fullscreen')}
-                onClick={toggleFullscreen}
-              >
-                <FullscreenIcon />
-              </button>
+              {music ? (
+                <button
+                  type="button"
+                  className={`ej-ctrl ej-ctrl--music${music.audible ? ' is-on' : ''}`}
+                  aria-label={t('blocks.ej.music', 'Music')}
+                  aria-pressed={music.audible}
+                  onClick={music.toggle}
+                >
+                  {music.audible ? <SoundIcon /> : <MutedIcon />}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ej-ctrl"
+                  aria-label={t('blocks.ej.sound', 'Sound')}
+                  aria-pressed={!muted}
+                  onClick={() => setMuted((m) => !m)}
+                >
+                  {muted ? <MutedIcon /> : <SoundIcon />}
+                </button>
+              )}
+              {hasVideo && (
+                <button
+                  type="button"
+                  className="ej-ctrl"
+                  aria-label={t('blocks.ej.fullscreen', 'Fullscreen')}
+                  onClick={toggleFullscreen}
+                >
+                  <FullscreenIcon />
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -427,6 +472,7 @@ function Screen({
     </article>
   );
 }
+
 
 /* ---------- the block ---------- */
 export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
@@ -448,6 +494,87 @@ export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
 
   const screenEls = useRef<(HTMLElement | null)[]>([]);
   const [current, setCurrent] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const musicUrl = text(data.music_url);
+  const musicVolume = Math.min(1, Math.max(0.05, (seconds(data.music_volume) ?? 45) / 100));
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!musicUrl || !el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting && e.intersectionRatio > 0.12), {
+      threshold: [0, 0.12, 0.5],
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [musicUrl]);
+  const music = useEjMusic(musicUrl, musicVolume, inView);
+
+  // The header stays clear (transparent) while any screen of the showcase is
+  // under it, even after it pins on scroll; it turns solid once the showcase ends.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!headerOver || !root) return;
+    const body = document.body;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const bar = document.querySelector('.site-header__bar');
+      const barBottom = bar ? bar.getBoundingClientRect().bottom : 72;
+      body.classList.toggle('ej-header-clear', root.getBoundingClientRect().bottom > barBottom + 1);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      body.classList.remove('ej-header-clear');
+    };
+  }, [headerOver]);
+
+  // Reference-style transition: while the page scrolls, each screen's media moves
+  // at about a quarter of the scroll speed, so the next screen slides over it like
+  // a curtain; the outgoing screen dims a little and its text drifts slightly.
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    setLive(true);
+    if (!motionAllowed) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const vh = window.innerHeight;
+      screenEls.current.forEach((el) => {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -vh * 0.25 || r.top > vh * 1.25) return;
+        el.style.setProperty('--ej-p', r.top.toFixed(1));
+        el.style.setProperty('--ej-out', Math.min(1, Math.max(0, -r.top / r.height)).toFixed(3));
+      });
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      screenEls.current.forEach((el) => {
+        el?.style.removeProperty('--ej-p');
+        el?.style.removeProperty('--ej-out');
+      });
+    };
+  }, [motionAllowed, screens.length]);
 
   useEffect(() => {
     if (!showDots || typeof IntersectionObserver === 'undefined') return;
@@ -466,7 +593,10 @@ export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
   }, [showDots, screens.length]);
 
   return (
-    <div className={`ej-showcase${headerOver ? ' ej-showcase--header-over' : ''}`}>
+    <div
+      ref={rootRef}
+      className={`ej-showcase${headerOver ? ' ej-showcase--header-over' : ''}${live && motionAllowed ? ' is-live' : ''}`}
+    >
       {showDots && (
         <div className="ej-showcase__dots-sticky">
           <nav className="ej-showcase__dots" aria-label={t('blocks.ej.screens', 'Showcase screens')}>
@@ -490,6 +620,7 @@ export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
         </div>
       )}
 
+      {music.element}
       {screens.map((screen, i) => (
         <Screen
           // react-doctor-disable-next-line react-doctor/no-array-index-as-key
@@ -502,6 +633,7 @@ export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
           screenRef={(el) => {
             screenEls.current[i] = el;
           }}
+          music={music.controls}
         />
       ))}
     </div>

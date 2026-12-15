@@ -15,6 +15,7 @@ import { ProductDetails } from './ProductDetails';
 import { AddToCartForm } from './AddToCartForm';
 import { BlockHookSlot } from '../common';
 import { ProductsSlider } from '../home';
+import { EjProductStage } from './ej/EjProductStage';
 
 /** Start the related fetch well before the section enters the viewport (CLS). */
 const BELOW_FOLD_ROOT_MARGIN = '800px 0px';
@@ -110,6 +111,9 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
     // product → product navigation so gallery / form state resets, without
     // adding a node between `#main-content` and the page's sections.
     <Fragment key={product.id}>
+      {/* Ehab Jasser 3D stage — only for products with a transparent PNG bottle photo */}
+      <EjProductStage product={product} />
+
       {/* App-block hook `product.single.before_product_info` — above the gallery / info grid */}
       <BlockHookSlot
         name="product.single.before_product_info"

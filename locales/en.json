@@ -105,8 +105,15 @@
   "blocks.order_options.required_message": "Please fill in the required fields",
   "blocks": {
     "ej": {
+      "stage_open": "Tap the bottle to open the cap",
+      "stage_close": "Tap to close the cap",
+      "stage_scene": "3D scene of the fragrance and its notes",
+      "stage_buy": "Buy now",
+      "stage_details": "Details",
+      "stage_notes": "Notes",
       "play_pause": "Play / pause",
       "sound": "Sound",
+      "music": "Music",
       "fullscreen": "Fullscreen",
       "item": "Item",
       "screen": "Screen",

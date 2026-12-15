@@ -558,6 +558,55 @@
             "required": false,
             "value": false,
             "selected": false
+        },
+        {
+            "id": "static-line-ej",
+            "type": "static",
+            "format": "line",
+            "label": null,
+            "value": null
+        },
+        {
+            "id": "static-label-ej",
+            "type": "static",
+            "format": "title",
+            "label": null,
+            "value": "<div class='rounded-lg' style='background-color: #2e2e33; display: flex; justify-content: center; align-items: center;padding: 15px;margin-bottom: 20px !important; flex-direction: column;gap: 15px;'><h6 style='color: #e9d3ae;font-size: 15px; font-weight: bold;'> صفحة العطر ثلاثية الأبعاد</h6></div>"
+        },
+        {
+            "id": "ej_stage_enabled",
+            "type": "boolean",
+            "format": "switch",
+            "label": "مشهد العطر ثلاثي الأبعاد في صفحة المنتج",
+            "description": "يظهر أعلى صفحة أي منتج فيه صورة PNG بخلفية شفافة للقارورة. مكوّنات العطر تُؤخذ من وسوم المنتج (مثل: برغموت، ورد، صندل، عنبر، عود) وتدور حول القارورة، والضغط على القارورة يفتح الغطاء.",
+            "icon": "sicon-toggle-off",
+            "required": false,
+            "value": true,
+            "selected": true
+        },
+        {
+            "id": "ej_music_url",
+            "type": "string",
+            "format": "url",
+            "label": "موسيقى صفحة العطر — رابط ملف صوتي",
+            "description": "ملف MP3 يشتغل مع مشهد العطر ويتكمل من حيث وقف في الصفحة الرئيسية. اتركه فارغاً بدون موسيقى.",
+            "icon": "sicon-music",
+            "required": false,
+            "value": null,
+            "placeholder": "https://.../music.mp3"
+        },
+        {
+            "id": "ej_music_volume",
+            "type": "number",
+            "format": "integer",
+            "label": "مستوى صوت موسيقى صفحة العطر (٪)",
+            "description": null,
+            "icon": "sicon-pencil-ruler",
+            "required": false,
+            "value": 45,
+            "minimum": 5,
+            "maximum": 100,
+            "placeholder": "القيمة"
         }
     ],
     "components": [
@@ -597,7 +646,8 @@
                             "s1_media.image": null,
                             "s1_media.mobile_image": null,
                             "s1_media.video": null,
-                            "s1_media.seconds": null
+                            "s1_media.seconds": null,
+                            "s1_media.contain": false
                         }
                     ],
                     "fields": [
@@ -653,6 +703,17 @@
                             "required": false,
                             "minimum": 2,
                             "maximum": 120
+                        },
+                        {
+                            "type": "boolean",
+                            "icon": "sicon-toggle-off",
+                            "label": "إظهار الصورة كاملة على الكمبيوتر",
+                            "description": "للصور والفيديوهات الطولية: تظهر كاملة فوق نسخة ضبابية منها بدل قصّها. على الجوال تملأ الشاشة دائماً.",
+                            "id": "s1_media.contain",
+                            "format": "switch",
+                            "required": false,
+                            "value": false,
+                            "selected": false
                         }
                     ]
                 },
@@ -815,7 +876,8 @@
                             "s2_media.image": null,
                             "s2_media.mobile_image": null,
                             "s2_media.video": null,
-                            "s2_media.seconds": null
+                            "s2_media.seconds": null,
+                            "s2_media.contain": false
                         }
                     ],
                     "fields": [
@@ -871,6 +933,17 @@
                             "required": false,
                             "minimum": 2,
                             "maximum": 120
+                        },
+                        {
+                            "type": "boolean",
+                            "icon": "sicon-toggle-off",
+                            "label": "إظهار الصورة كاملة على الكمبيوتر",
+                            "description": "للصور والفيديوهات الطولية: تظهر كاملة فوق نسخة ضبابية منها بدل قصّها. على الجوال تملأ الشاشة دائماً.",
+                            "id": "s2_media.contain",
+                            "format": "switch",
+                            "required": false,
+                            "value": false,
+                            "selected": false
                         }
                     ]
                 },
@@ -1033,7 +1106,8 @@
                             "s3_media.image": null,
                             "s3_media.mobile_image": null,
                             "s3_media.video": null,
-                            "s3_media.seconds": null
+                            "s3_media.seconds": null,
+                            "s3_media.contain": false
                         }
                     ],
                     "fields": [
@@ -1089,6 +1163,17 @@
                             "required": false,
                             "minimum": 2,
                             "maximum": 120
+                        },
+                        {
+                            "type": "boolean",
+                            "icon": "sicon-toggle-off",
+                            "label": "إظهار الصورة كاملة على الكمبيوتر",
+                            "description": "للصور والفيديوهات الطولية: تظهر كاملة فوق نسخة ضبابية منها بدل قصّها. على الجوال تملأ الشاشة دائماً.",
+                            "id": "s3_media.contain",
+                            "format": "switch",
+                            "required": false,
+                            "value": false,
+                            "selected": false
                         }
                     ]
                 },
@@ -1271,6 +1356,30 @@
                     "required": false,
                     "value": true,
                     "selected": true
+                },
+                {
+                    "type": "string",
+                    "icon": "sicon-music",
+                    "label": "موسيقى الخلفية — رابط ملف صوتي",
+                    "id": "music_url",
+                    "value": null,
+                    "required": false,
+                    "format": "url",
+                    "description": "رابط ملف MP3 يشتغل مع الشاشات ويتكرر. يبدأ تلقائياً إذا سمح المتصفح، وإلا مع أول ضغطة من الزائر. زر الصوت في الشاشة يكتمه، ويتذكّر اختيار الزائر. اتركه فارغاً بدون موسيقى.",
+                    "placeholder": "https://.../music.mp3"
+                },
+                {
+                    "id": "music_volume",
+                    "type": "number",
+                    "format": "integer",
+                    "label": "مستوى صوت الموسيقى (٪)",
+                    "description": null,
+                    "placeholder": "القيمة",
+                    "icon": "sicon-pencil-ruler",
+                    "value": 45,
+                    "required": false,
+                    "minimum": 5,
+                    "maximum": 100
                 }
             ]
         },

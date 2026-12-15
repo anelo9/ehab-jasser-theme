@@ -105,8 +105,15 @@
   "blocks.order_options.required_message": "يرجى تعبئة الحقول المطلوبة",
   "blocks": {
     "ej": {
+      "stage_open": "اضغط على القارورة لفتح الغطاء",
+      "stage_close": "اضغط لإغلاق الغطاء",
+      "stage_scene": "مشهد ثلاثي الأبعاد للعطر ومكوّناته",
+      "stage_buy": "اشترِ الآن",
+      "stage_details": "التفاصيل",
+      "stage_notes": "المكوّنات",
       "play_pause": "تشغيل / إيقاف",
       "sound": "الصوت",
+      "music": "الموسيقى",
       "fullscreen": "ملء الشاشة",
       "item": "العنصر",
       "screen": "الشاشة",

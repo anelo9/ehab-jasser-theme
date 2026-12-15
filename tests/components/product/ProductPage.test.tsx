@@ -41,6 +41,7 @@ vi.mock('../../../app/components/product/ProductDetails', () => ({ ProductDetail
 vi.mock('../../../app/components/product/AddToCartForm', () => ({ AddToCartForm: () => null }));
 vi.mock('../../../app/components/common', () => ({ BlockHookSlot: () => null }));
 vi.mock('../../../app/components/home', () => ({ ProductsSlider: () => null }));
+vi.mock('../../../app/components/product/ej/EjProductStage', () => ({ EjProductStage: () => null }));
 
 describe('ProductPage reviews', () => {
   it('hides the reviews block when there is nothing to show, instead of an empty frame', () => {

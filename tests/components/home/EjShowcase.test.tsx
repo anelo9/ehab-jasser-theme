@@ -58,6 +58,48 @@ describe('EjShowcase', () => {
     position: 0,
   };
 
+  it('plays background music and lets the sound button mute it', async () => {
+    window.localStorage.removeItem('ej-music');
+    const { container, getAllByRole } = render(<EjShowcase data={{ ...data, music_url: 'https://cdn.example.com/music.mp3', music_volume: 40 }} />);
+    const audio = container.querySelector('audio.ej-showcase__music') as HTMLAudioElement;
+    expect(audio).not.toBeNull();
+    expect(audio.getAttribute('src')).toBe('https://cdn.example.com/music.mp3');
+    expect(audio.loop).toBe(true);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+    const btn = getAllByRole('button', { name: 'Music' })[0];
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      fireEvent.click(btn);
+      await Promise.resolve();
+    });
+    expect(window.localStorage.getItem('ej-music')).toBe('off');
+    expect(getAllByRole('button', { name: 'Music' })[0].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('has no music player without a music link', () => {
+    const { container, queryByRole } = render(<EjShowcase data={data} />);
+    expect(container.querySelector('audio')).toBeNull();
+    expect(queryByRole('button', { name: 'Music' })).toBeNull();
+  });
+
+  it('turns on the scroll transition and shows each screen\'s text', () => {
+    const { container } = render(<EjShowcase data={data} />);
+    const root = container.querySelector('.ej-showcase')!;
+    expect(root.classList.contains('is-live')).toBe(true);
+    const screens = container.querySelectorAll('.ej-screen');
+    screens.forEach((el) => expect(el.classList.contains('is-in')).toBe(true));
+    // scroll position is written as CSS variables the styles move the media with
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+      vi.runOnlyPendingTimers();
+    });
+    expect((screens[0] as HTMLElement).style.getPropertyValue('--ej-p')).not.toBe('');
+  });
+
+
   it('renders the enabled screens, their text and side dots', () => {
     const { container, getByText } = render(<EjShowcase data={data} />);
     expect(container.querySelectorAll('.ej-screen').length).toBe(2);
@@ -113,6 +155,17 @@ describe('EjShowcase', () => {
     });
     render(<EjShowcase data={{ ...data, position: 3 }} />);
     expect(documentClass).toHaveBeenLastCalledWith({ body: { class: [] } });
+  });
+
+  it('shows portrait media whole on wide screens when asked, over a blurred copy', () => {
+    const { container } = render(
+      <EjShowcase data={{ s1_media: [{ image: 'p.jpg', contain: true }, { image: 'q.jpg' }], s2_enabled: false, s3_enabled: false }} />
+    );
+    const slides = container.querySelectorAll('.ej-slide');
+    expect(slides[0].classList.contains('ej-slide--contain')).toBe(true);
+    expect((slides[0].querySelector('.ej-slide__backdrop') as HTMLElement).style.backgroundImage).toContain('p.jpg');
+    expect(slides[1].classList.contains('ej-slide--contain')).toBe(false);
+    expect(slides[1].querySelector('.ej-slide__backdrop')).toBeNull();
   });
 
   it('shows a sized placeholder when a screen has no media', () => {

@@ -86,7 +86,8 @@ interface Tile {
 export const EjCollections = memo(function EjCollections({ data }: { data: Data }) {
   const items = (Array.isArray(data.items) ? data.items : []) as Tile[];
   if (!items.length) return null;
-  const cols = Math.min(Math.max(items.length, 1), 4);
+  // Up to 4 in one row; 6 or 9 sit as full rows of 3, other counts in rows of 4.
+  const cols = items.length <= 4 ? items.length : items.length % 3 === 0 ? 3 : 4;
   return (
     <div className="ej-collections">
       <div className="container">

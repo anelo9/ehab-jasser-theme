@@ -223,7 +223,53 @@
   &:fullscreen { height: 100vh; }
 }
 
-.ej-screen__media { position: absolute; inset: 0; }
+/* Reference-style scroll transition (values set by EjShowcase on scroll):
+   --ej-p = the screen's distance from the top of the viewport (px),
+   --ej-out = how far it has scrolled away (0..1). The media is a little taller
+   than the screen so it always covers it while it moves. */
+.ej-screen__media {
+  position: absolute;
+  inset: -8% 0;
+  .ej-showcase.is-live & {
+    transform: translate3d(0, calc(var(--ej-p, 0) * -0.73px), 0);
+    will-change: transform;
+  }
+}
+
+.ej-showcase.is-live .ej-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: #000;
+  opacity: calc(var(--ej-out, 0) * 0.55);
+}
+
+.ej-showcase.is-live .ej-screen__content {
+  transform: translate3d(0, calc(var(--ej-p, 0) * -0.12px), 0);
+}
+
+/* Text fades up each time a screen comes into view (only once JS runs, so it
+   is never hidden without it). */
+.ej-showcase.is-live .ej-screen__content > * {
+  transition: opacity 1s cubic-bezier(0.19, 1, 0.22, 1), transform 1.3s cubic-bezier(0.19, 1, 0.22, 1);
+  &:nth-child(2) { transition-delay: 0.08s; }
+  &:nth-child(3) { transition-delay: 0.16s; }
+  &:nth-child(4) { transition-delay: 0.24s; }
+}
+.ej-showcase.is-live .ej-screen:not(.is-in) .ej-screen__content > * {
+  opacity: 0;
+  transform: translate3d(0, 36px, 0);
+  transition-duration: 0.4s;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ej-showcase.is-live .ej-screen__media,
+  .ej-showcase.is-live .ej-screen__content { transform: none; }
+  .ej-showcase.is-live .ej-screen:not(.is-in) .ej-screen__content > * { opacity: 1; transform: none; }
+}
 
 .ej-slide {
   position: absolute;
@@ -241,13 +287,58 @@
     object-fit: cover;
   }
 
-  &.is-active img { animation: ej-kenburns 12s ease-out both; }
+  /* Cinematic motion: each photo drifts and zooms, alternating direction, and
+     the outgoing one keeps moving while it fades. */
+  img { transform: scale(1.18); will-change: transform; }
+  &.is-active img,
+  &.is-leaving img { animation: ej-drift-a 9s cubic-bezier(0.25, 0.1, 0.25, 1) both; }
+  &:nth-child(even):is(.is-active, .is-leaving) img { animation-name: ej-drift-b; }
+  &:nth-child(3n):is(.is-active, .is-leaving) img { animation-name: ej-drift-c; }
 }
 
-@keyframes ej-kenburns { from { transform: scale(1.06); } to { transform: scale(1); } }
+@keyframes ej-drift-a {
+  from { transform: scale(1.22) translate3d(-3%, 1.5%, 0); }
+  to { transform: scale(1.02) translate3d(1.5%, -1%, 0); }
+}
+@keyframes ej-drift-b {
+  from { transform: scale(1.02) translate3d(2%, 0, 0); }
+  to { transform: scale(1.24) translate3d(-2.5%, -2%, 0); }
+}
+@keyframes ej-drift-c {
+  from { transform: scale(1.25) translate3d(0, 3%, 0); }
+  to { transform: scale(1.04) translate3d(0, -1.5%, 0); }
+}
+
+/* "Show the whole image": portrait photos and videos on wide screens sit whole,
+   on the side away from the text, over a blurred copy of themselves.
+   Phones keep filling the screen. */
+.ej-slide__backdrop { display: none; }
+
+@media (min-width: 768px) {
+  .ej-slide--contain {
+    img, video {
+      object-fit: contain;
+      object-position: 72% 50%;
+      [dir='rtl'] & { object-position: 28% 50%; }
+    }
+
+    .ej-slide__backdrop {
+      display: block;
+      position: absolute;
+      inset: -60px;
+      background-size: cover;
+      background-position: center;
+      filter: blur(48px) brightness(0.55) saturate(1.1);
+    }
+
+    &.is-active img, &.is-leaving img { animation: none; transform: none; }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .ej-slide.is-active img { animation: none; }
+  .ej-slide img,
+  .ej-slide.is-active img,
+  .ej-slide.is-leaving img { animation: none; transform: none; }
 }
 
 .ej-slide__yt {
@@ -272,60 +363,43 @@
 .ej-screen__content {
   position: absolute;
   z-index: 3;
-  inset-inline-start: clamp(24px, 4.5vw, 72px);
-  bottom: clamp(96px, 13vh, 128px);
-  width: min(520px, calc(100% - 48px));
+  inset-inline-start: clamp(24px, 4.5vw, 96px);
+  bottom: clamp(96px, 14vh, 170px);
+  width: min(clamp(520px, 44vw, 860px), calc(100% - 48px));
+
+  .ej-eyebrow { font-size: clamp(12px, 0.95vw, 17px); margin-bottom: clamp(14px, 1.3vw, 24px); }
 }
 
+/* Type grows with the screen so it holds up full-screen on big displays. */
 .ej-screen__title {
   font-family: var(--ej-font-head);
   font-weight: 300;
-  font-size: clamp(30px, 3.4vw, 44px);
-  line-height: 1.2;
+  font-size: clamp(34px, 4.6vw, 92px);
+  line-height: 1.12;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  margin-bottom: 16px;
+  margin-bottom: clamp(16px, 1.4vw, 28px);
   color: #fff;
 }
 
 .ej-screen__text {
   font-family: var(--ej-font-text);
-  font-size: 16px;
+  font-size: clamp(16px, 1.35vw, 25px);
   line-height: 1.65;
   opacity: 0.92;
-  margin-bottom: 28px;
-  max-width: 476px;
+  margin-bottom: clamp(26px, 2.2vw, 44px);
+  max-width: min(100%, 42em);
 }
+
+.ej-screen__content .ej-btn--lg {
+  min-height: clamp(52px, 3.9vw, 68px);
+  padding-inline: clamp(32px, 2.5vw, 48px);
+  font-size: clamp(14px, 1vw, 18px);
+}
+
+.ej-showcase__music { display: none; }
 
 .ej-ico { width: 22px; height: 22px; display: block; }
-
-.ej-screen__bigplay {
-  position: absolute;
-  z-index: 4;
-  top: 50%;
-  left: 50%;
-  width: 80px;
-  height: 80px;
-  margin: -40px 0 0 -40px;
-  border-radius: 50%;
-  background: rgb(46 46 51 / 0.8);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transform: scale(0.9);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-
-  .ej-ico { width: 30px; height: 30px; }
-  .ej-screen:hover &,
-  .ej-screen.is-paused &,
-  &:focus-visible { opacity: 1; transform: scale(1); }
-}
-
-@media (hover: none) {
-  .ej-screen:not(.is-paused) .ej-screen__bigplay { opacity: 0; }
-}
 
 .ej-screen__controls {
   position: absolute;
@@ -415,6 +489,7 @@
 
 @media (max-width: 767px) {
   .ej-screen__content { bottom: 92px; }
+  .ej-screen__title { font-size: clamp(32px, 9vw, 44px); }
   .ej-screen__text { font-size: 15px; margin-bottom: 22px; }
   .ej-screen__progress { width: 36%; }
 }
@@ -430,6 +505,11 @@ body.ej-header-over {
     position: absolute;
     inset-inline: 0;
     top: var(--app-safe-area-top, 0px);
+  }
+
+  /* clear over the showcase: at the top, and pinned while a screen is still under it */
+  .site-header__bar:not(.is-scrolled),
+  &.ej-header-clear .site-header__bar {
     background: transparent !important;
     border-bottom-color: rgb(255 255 255 / 0.2);
     box-shadow: none;
@@ -441,7 +521,14 @@ body.ej-header-over {
     .site-header__burger span { background-color: #fff !important; }
   }
 
-  &.ej-header-over--white-logo .site-header__bar:not(.is-scrolled) .site-header__brand img {
+  /* a soft shade behind the pinned clear bar keeps it readable over bright photos */
+  &.ej-header-clear .site-header__bar.is-scrolled {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0)) !important;
+    border-bottom-color: transparent;
+  }
+
+  &.ej-header-over--white-logo .site-header__bar:not(.is-scrolled) .site-header__brand img,
+  &.ej-header-over--white-logo.ej-header-clear .site-header__bar .site-header__brand img {
     filter: brightness(0) invert(1);
   }
 }
@@ -633,3 +720,320 @@ body.ej-header-over {
   letter-spacing: 0.04em;
 }
 [dir='rtl'] .s-block__title h2 { letter-spacing: 0; }
+
+/* ============================================================
+ *  PRODUCT STAGE — 3D perfume scene at the top of a product page
+ *  (EjProductStage / EjStage3D)
+ * ============================================================ */
+.ej-stage {
+  --acc: #d9a441;
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 620px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f5ecdd;
+  background: radial-gradient(110% 85% at 50% 44%, color-mix(in srgb, var(--acc) 34%, #22180f) 0%, #120e0b 46%, #060505 100%);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: #000;
+    animation: ej-stage-fade 1.3s 0.1s both;
+  }
+}
+
+.ej-stage__beam {
+  position: absolute;
+  left: 50%;
+  top: -6%;
+  width: min(78vw, 1000px);
+  height: 100%;
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  filter: blur(26px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: ej-stage-beam 8s ease-in-out infinite alternate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(43% 0, 57% 0, 82% 100%, 18% 100%);
+    background: linear-gradient(to bottom, rgb(255 232 196 / 0.32), color-mix(in srgb, var(--acc) 16%, transparent) 62%, transparent 92%);
+  }
+}
+
+.ej-stage__scene { position: absolute; inset: 0; touch-action: pan-y; }
+
+.ej-stage__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.ej-stage__halo {
+  position: absolute;
+  left: 50%;
+  top: var(--cy, 47%);
+  z-index: 1;
+  width: calc(var(--bhp, 520px) * 1.4);
+  height: calc(var(--bhp, 520px) * 1.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 36%, transparent), transparent 78%);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 86%;
+    width: 85%;
+    height: 12%;
+    transform: translate(-50%, -50%);
+    filter: blur(6px);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 48%, transparent), transparent);
+  }
+}
+
+/* without WebGL (or while it loads): the bottle photo itself */
+.ej-stage__still {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  z-index: 20;
+  height: min(60vh, 600px);
+  width: auto;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 34px 40px rgb(0 0 0 / 0.6));
+  animation: ej-stage-rise 1.6s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ej-stage__labels {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: nowrap;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: #f6e9cf;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgb(15 11 8 / 0.62);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    will-change: transform, opacity;
+    &.on { opacity: 1; }
+  }
+}
+
+.ej-stage__hint {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--cy, 47%) + var(--bhp, 480px) / 2 + 14px);
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(15 11 8 / 0.55);
+  color: #f3e6cc;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: ej-stage-hint 1s 2.4s both;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--acc) 70%, #fff);
+    animation: ej-stage-ping 2s infinite;
+  }
+  &.is-open i { animation: none; background: #fff; }
+  &:hover { border-color: color-mix(in srgb, var(--acc) 80%, #fff); }
+}
+
+.ej-stage__text {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+  padding-bottom: 64px;
+  pointer-events: none;
+
+  > * { pointer-events: auto; }
+}
+
+.ej-stage__main {
+  max-width: 560px;
+  > * { animation: ej-stage-text 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  > :nth-child(1) { animation-delay: 0.7s; }
+  > :nth-child(2) { animation-delay: 0.85s; }
+  > :nth-child(3) { animation-delay: 1s; }
+}
+
+.ej-stage__eyebrow {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--acc) 62%, #fff);
+  [dir='rtl'] & { letter-spacing: 0; font-size: 13px; }
+}
+
+.ej-stage__name {
+  margin: 10px 0 18px;
+  font-family: var(--ej-font-head);
+  font-weight: 300;
+  font-size: clamp(48px, 7vw, 112px);
+  line-height: 1.04;
+  color: #fbf3e4;
+  text-shadow: 0 4px 40px rgb(0 0 0 / 0.5);
+}
+
+.ej-stage__buy { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ej-stage__price { font-size: 21px; margin-inline-end: 8px; }
+
+.ej-stage__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  padding-inline: 28px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: filter 0.25s, transform 0.25s;
+  &:active { transform: scale(0.98); }
+  &--gold { background: linear-gradient(135deg, #ecd29c, #b8894a); color: #1a130c; }
+  &--gold:hover { filter: brightness(1.08); }
+}
+
+.ej-stage__notes { max-width: 440px; text-align: end; animation: ej-stage-text 1.2s 1.3s both; }
+.ej-stage__chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+.ej-stage__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(20 14 10 / 0.55);
+  cursor: pointer;
+  transition: border-color 0.25s, background-color 0.25s, transform 0.25s;
+
+  img { width: 32px; height: 32px; }
+
+  &::after {
+    content: attr(data-name);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #f6e9cf;
+    background: rgb(15 11 8 / 0.85);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    padding: 5px 11px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+
+  &:hover, &.is-on {
+    border-color: color-mix(in srgb, var(--acc) 80%, #fff);
+    background: color-mix(in srgb, var(--acc) 24%, rgb(20 14 10 / 0.4));
+    transform: translateY(-2px);
+  }
+  &:hover::after, &:focus-visible::after, &.is-on::after { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.ej-stage__sound {
+  position: absolute;
+  top: 96px;
+  inset-inline-end: clamp(16px, 3vw, 40px);
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(15 11 8 / 0.5);
+  color: #f3e6cc;
+  cursor: pointer;
+  &:hover { border-color: color-mix(in srgb, var(--acc) 80%, #fff); }
+  audio { display: none; }
+}
+
+@keyframes ej-stage-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ej-stage-rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 60px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes ej-stage-text { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes ej-stage-beam { from { opacity: 0.55; transform: translateX(-50%) rotate(-4deg); } to { opacity: 1; transform: translateX(-50%) rotate(4deg); } }
+@keyframes ej-stage-hint { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes ej-stage-ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 70%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+@media (max-width: 767px) {
+  .ej-stage { min-height: 580px; }
+  .ej-stage__text { flex-direction: column; align-items: stretch; gap: 16px; padding-bottom: 26px; }
+  .ej-stage__name { font-size: 46px; margin: 6px 0 12px; }
+  .ej-stage__btn { height: 44px; padding-inline: 20px; font-size: 13px; }
+  .ej-stage__notes { text-align: start; max-width: none; }
+  .ej-stage__chips {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    margin-inline: -20px;
+    padding: 40px 20px 0;
+    margin-top: -30px;
+    scrollbar-width: none;
+  }
+  .ej-stage__chip { flex: none; width: 40px; height: 40px; img { width: 28px; height: 28px; } }
+  .ej-stage__hint { top: calc(var(--cy, 36%) + var(--bhp, 320px) / 2 + 6px); font-size: 11px; padding: 7px 13px; }
+  .ej-stage__sound { top: 76px; width: 36px; height: 36px; }
+  .ej-stage__labels span { font-size: 11px; }
+  .ej-stage__still { top: 36%; height: 42vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ej-stage::after, .ej-stage__beam, .ej-stage__main > *, .ej-stage__notes, .ej-stage__hint, .ej-stage__hint i, .ej-stage__still { animation: none !important; }
+  .ej-stage::after { opacity: 0; }
+}
