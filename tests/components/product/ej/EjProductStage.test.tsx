@@ -18,7 +18,7 @@ vi.mock('../../../../app/components/product/PriceAmount', () => ({
   PriceAmount: ({ amount }: { amount: unknown }) => <span data-testid="price">{String(amount)}</span>,
 }));
 
-import { EjProductStage, stagePhoto } from '../../../../app/components/product/ej/EjProductStage';
+import { EjProductStage, stagePhoto, stagePhotos } from '../../../../app/components/product/ej/EjProductStage';
 import { noteFor, notesFromTags } from '../../../../app/components/product/ej/noteMatch';
 import { findCap } from '../../../../app/components/product/ej/bottle';
 
@@ -86,6 +86,14 @@ describe('EjProductStage', () => {
   it('uses the first PNG image as the bottle photo', () => {
     expect(stagePhoto(product())).toBe('https://cdn.salla.sa/x/bottle.png');
     expect(stagePhoto(product({ images: [] }))).toBeUndefined();
+  });
+
+  it('lists every PNG, main image first, so a cut-out after a white-background PNG is still found', () => {
+    const p = product({
+      image: { url: 'https://cdn.salla.sa/x/white.png' },
+      images: [{ url: 'https://cdn.salla.sa/x/white.png' }, { url: 'https://cdn.salla.sa/x/box.jpg' }, { url: 'https://cdn.salla.sa/x/cut.png' }],
+    } as Partial<Product>);
+    expect(stagePhotos(p)).toEqual(['https://cdn.salla.sa/x/white.png', 'https://cdn.salla.sa/x/cut.png']);
   });
 
   it('shows the stage with name, price, buy button and note buttons', () => {

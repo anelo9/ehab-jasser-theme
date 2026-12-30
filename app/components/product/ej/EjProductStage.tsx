@@ -25,11 +25,17 @@ import type { EjStage3DProps } from './EjStage3D';
 
 const Stage3D = lazy(() => import('./EjStage3D')) as unknown as ComponentType<EjStage3DProps>;
 
-/** The bottle photo: the first PNG among the product's images (main image first). */
-export function stagePhoto(product: Pick<Product, 'image' | 'images'>): string | undefined {
+/** Every PNG among the product's images, main image first, without repeats. */
+export function stagePhotos(product: Pick<Product, 'image' | 'images'>): string[] {
   const list = [product.image, ...(product.images ?? [])].filter(Boolean);
   const isPng = (u?: string) => !!u && /\.png(\?|$|#)/i.test(u.split('/').pop() || '');
-  return list.find((i) => i && i.type !== 'video' && isPng(i.url))?.url;
+  const urls = list.filter((i) => i && i.type !== 'video' && isPng(i.url)).map((i) => i!.url as string);
+  return [...new Set(urls)];
+}
+
+/** The first PNG among the product's images (main image first). */
+export function stagePhoto(product: Pick<Product, 'image' | 'images'>): string | undefined {
+  return stagePhotos(product)[0];
 }
 
 function hasWebGL() {
@@ -51,7 +57,10 @@ export function EjProductStage({ product }: { product: Product }) {
   const { t } = useTranslation();
   const { theme } = useTwilight();
   const settings = (theme?.settings ?? {}) as ThemeStageSettings;
-  const photo = stagePhoto(product);
+  const photos = stagePhotos(product);
+  const photosKey = photos.join('|');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const photo = chosen ?? photos[0];
   const enabled = settings.ej_stage_enabled !== false && !!photo;
   const notes: StageNote[] = useMemo(() => notesFromTags((product.tags ?? []).map((x) => x.name)), [product.tags]);
 
@@ -86,23 +95,38 @@ export function EjProductStage({ product }: { product: Product }) {
     };
   }, [enabled]);
 
-  // Prepare the bottle (cap detection) and decide whether 3D can run.
+  // Prepare the bottle (cap detection) and decide whether 3D can run. Product photos are
+  // often PNGs on a white background: use the first PNG that is really cut out, and only
+  // fall back to the first PNG when none is.
   useEffect(() => {
-    if (!enabled || !photo) return;
+    const list = photosKey ? photosKey.split('|') : [];
+    if (!enabled || !list.length) return;
     let alive = true;
     if (!hasWebGL()) return;
-    import('./bottle')
-      .then(({ loadBottle }) => loadBottle(photo))
-      .then((b) => {
-        if (!alive) return;
-        setBottle(b);
-        setThree(true);
-      })
-      .catch(() => undefined); // stays on the still photo
+    (async () => {
+      const { loadBottle } = await import('./bottle');
+      for (const url of list) {
+        try {
+          const b = await loadBottle(url, 900, { requireTransparent: true });
+          if (!alive) return;
+          setChosen(url);
+          setBottle(b);
+          setThree(true);
+          return;
+        } catch {
+          /* white background or unreadable: try the next one */
+        }
+      }
+      const b = await loadBottle(list[0]);
+      if (!alive) return;
+      setChosen(list[0]);
+      setBottle(b);
+      setThree(true);
+    })().catch(() => undefined); // stays on the still photo
     return () => {
       alive = false;
     };
-  }, [enabled, photo]);
+  }, [enabled, photosKey]);
 
   const volume = Math.min(1, Math.max(0.05, (Number(settings.ej_music_volume) || 45) / 100));
   const music = useEjMusic(enabled ? settings.ej_music_url || undefined : undefined, volume, true);

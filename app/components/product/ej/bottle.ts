@@ -75,7 +75,11 @@ export function findCap(alpha: Uint8ClampedArray | number[], w: number, h: numbe
 const hex = (r: number, g: number, b: number) =>
   '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 
-export async function loadBottle(url: string, maxH = 900): Promise<BottleData> {
+export async function loadBottle(
+  url: string,
+  maxH = 900,
+  opts: { requireTransparent?: boolean } = {}
+): Promise<BottleData> {
   const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
   if (!res.ok) throw new Error(`image ${res.status}`);
   const bmp = await createImageBitmap(await res.blob());
@@ -88,6 +92,8 @@ export async function loadBottle(url: string, maxH = 900): Promise<BottleData> {
   const full = sx.getImageData(0, 0, W0, H0).data;
   const corner = (x: number, y: number) => full[(y * W0 + x) * 4 + 3];
   const transparent = [corner(0, 0), corner(W0 - 1, 0), corner(0, H0 - 1), corner(W0 - 1, H0 - 1)].some((a) => a < 20);
+  // A PNG saved on a white background is no use as a cut-out when a better one may follow.
+  if (opts.requireTransparent && !transparent) throw new Error('opaque');
 
   // trim to the visible shape
   let x0 = W0, y0 = H0, x1 = 0, y1 = 0;
