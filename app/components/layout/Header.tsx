@@ -24,6 +24,14 @@ import { PageAdvertisements } from './PageAdvertisements';
 /** Opens the Salla search modal (the `<SallaSearch />` at the end of the header). */
 const openSearch = () => window.salla?.event?.dispatch('search::open');
 
+/** A dropdown setting's value, whether it arrives as `'lite'`, `{ value }` or `[{ value }]`. */
+const dropdownValue = (value: unknown): unknown => {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first && typeof first === 'object' && 'value' in first
+    ? (first as { value: unknown }).value
+    : first;
+};
+
 const openScopes = () => window.salla?.event?.dispatch('scopes::open');
 
 // What the component will render: <salla-social> skips WhatsApp.
@@ -150,12 +158,17 @@ interface HeaderProps {
 export function Header({ navOpen: navOpenProp, onNavOpenChange }: HeaderProps = {}) {
   const { store, theme } = useTwilight();
   const { t } = useTranslation();
-  const isDefaultLayout = theme?.settings?.header_layout !== 'lite';
+  const isDefaultLayout = dropdownValue(theme?.settings?.header_layout) !== 'lite';
   const stickyEnabled = theme?.settings?.header_is_sticky !== false;
   // On unless the merchant turns it off (a store saved before the setting has no value).
   const showWishlist =
     (theme?.settings as { header_show_wishlist?: boolean } | undefined)?.header_show_wishlist !==
     false;
+  // Ehab Jasser: the brand line beside the logo (empty hides it).
+  const sloganSetting = (theme?.settings as { ej_header_slogan?: unknown } | undefined)
+    ?.ej_header_slogan;
+  const slogan =
+    typeof sloganSetting === 'string' && sloganSetting.trim() ? sloganSetting.trim() : undefined;
   const navHasContent = useNavHasContent();
   const [navOpenState, setNavOpenState] = useState(false);
   const navOpen = navOpenProp ?? navOpenState;
@@ -288,7 +301,10 @@ export function Header({ navOpen: navOpenProp, onNavOpenChange }: HeaderProps = 
               )}
             </div>
 
-            <a className="site-header__brand" href={store?.url || '/'}>
+            <a
+              className={`site-header__brand${slogan ? ' site-header__brand--slogan' : ''}`}
+              href={store?.url || '/'}
+            >
               <StoreLogo
                 alt=""
                 priority
@@ -300,6 +316,11 @@ export function Header({ navOpen: navOpenProp, onNavOpenChange }: HeaderProps = 
               {/* With no intro row, the home page's only `<h1>` is the store name here,
                   as in the engine Header. */}
               <BrandName className="sr-only">{store?.name || 'Store'}</BrandName>
+              {slogan && (
+                <span className="site-header__slogan" data-testid="store-header-slogan">
+                  {slogan}
+                </span>
+              )}
             </a>
 
             {isDefaultLayout && (

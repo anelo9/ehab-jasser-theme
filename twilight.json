@@ -211,6 +211,21 @@
             ]
         },
         {
+            "id": "ej_header_slogan",
+            "type": "string",
+            "format": "text",
+            "icon": "sicon-format-text-alt",
+            "label": "السلوجن بجانب اللوجو",
+            "description": "يظهر بجانب اللوجو في رأس الصفحة (وتحته على الجوال). اتركه فارغاً لإخفائه.",
+            "required": false,
+            "value": "العطر قصيدة بليّا حروف",
+            "placeholder": "العطر قصيدة بليّا حروف",
+            "maxLength": 60,
+            "groups": [
+                "header"
+            ]
+        },
+        {
             "type": "boolean",
             "icon": "sicon-toggle-off",
             "label": "عرض القائمة الرئيسية في سطر واحد مع قائمة «المزيد»",

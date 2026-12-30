@@ -480,7 +480,9 @@ export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
   const motionAllowed = useMotionAllowed();
   const screens = screensFrom(data);
   const imageSeconds = seconds(data.image_seconds) ?? 6;
-  const isFirstBlock = (data.position ?? 0) === 0;
+  // Same test as the block wrapper in router.tsx (`s-block--ej-first`): Salla may send the
+  // first block's position as 0, null, undefined or an empty string.
+  const isFirstBlock = !data.position || Number(data.position) === 0;
   const headerOver = isFirstBlock && data.header_over !== false;
   const whiteLogo = data.white_logo !== false;
   const showDots = data.show_dots !== false && screens.length > 1;

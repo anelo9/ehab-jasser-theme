@@ -533,6 +533,64 @@ body.ej-header-over {
   }
 }
 
+/* ---------- Ehab Jasser header: big centred logo, slogan beside it ---------- */
+.site-header--lite {
+  .site-header__brand img { height: 64px; max-width: 200px; }
+  .site-header__bar.is-scrolled .site-header__brand img { height: 46px; }
+
+  @media (max-width: 767px) {
+    .site-header__brand img { height: 42px; }
+    .site-header__bar.is-scrolled .site-header__brand img { height: 36px; }
+  }
+}
+
+.site-header__brand--slogan {
+  position: relative;
+}
+
+.site-header__slogan {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(100% + 18px);
+  transform: translateY(-50%);
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  white-space: nowrap;
+  font-family: var(--ej-font-text);
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+  color: inherit;
+  transition: opacity 0.3s;
+
+  @media (max-width: 1023px) {
+    inset-inline-start: calc(100% + 12px);
+    padding-inline-start: 12px;
+    font-size: 12px;
+  }
+}
+
+/* phones: the slogan sits under the logo */
+@media (max-width: 767px) {
+  .site-header__brand--slogan {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .site-header__slogan {
+    position: static;
+    transform: none;
+    padding: 0;
+    border: 0;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .site-header__bar.is-scrolled .site-header__slogan { display: none; }
+}
+
 /* ============================================================
  *  SINGLE BANNER · STATEMENT · TILES · IMAGE + TEXT
  * ============================================================ */

@@ -157,6 +157,15 @@ describe('EjShowcase', () => {
     expect(documentClass).toHaveBeenLastCalledWith({ body: { class: [] } });
   });
 
+  it('treats an empty or missing position as the first block, as Salla can send either', () => {
+    for (const position of ['', null, undefined]) {
+      render(<EjShowcase data={{ ...data, position: position as unknown as number }} />);
+      expect(documentClass).toHaveBeenLastCalledWith({
+        body: { class: ['ej-header-over', 'ej-header-over--white-logo'] },
+      });
+    }
+  });
+
   it('shows portrait media whole on wide screens when asked, over a blurred copy', () => {
     const { container } = render(
       <EjShowcase data={{ s1_media: [{ image: 'p.jpg', contain: true }, { image: 'q.jpg' }], s2_enabled: false, s3_enabled: false }} />

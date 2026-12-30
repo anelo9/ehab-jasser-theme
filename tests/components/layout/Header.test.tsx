@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { Header } from '../../../app/components/layout/Header';
 import { HOME_ROUTE_ID } from '../../../app/lib/routeIds';
@@ -160,6 +160,29 @@ describe('Header', () => {
       expect(dispatch).not.toHaveBeenCalled();
       expect(click.defaultPrevented).toBe(false);
     });
+  });
+
+  it('shows the slogan beside the logo when the merchant sets one', () => {
+    state.theme = { settings: { header_layout: 'lite', ej_header_slogan: 'العطر قصيدة بليّا حروف' } };
+    const { container } = render(<Header />);
+    const slogan = screen.getByTestId('store-header-slogan');
+    expect(slogan.textContent).toBe('العطر قصيدة بليّا حروف');
+    expect(container.querySelector('.site-header__brand')?.contains(slogan)).toBe(true);
+  });
+
+  it('reads the lite layout whether the dropdown value is a string, an object or a list', () => {
+    for (const header_layout of ['lite', { value: 'lite' }, [{ value: 'lite', label: 'Lite' }]]) {
+      state.theme = { settings: { header_layout } };
+      const { container, unmount } = render(<Header />);
+      expect(container.querySelector('.site-header--lite')).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it('leaves the slogan out when the setting is empty', () => {
+    state.theme = { settings: { header_layout: 'lite', ej_header_slogan: '  ' } };
+    render(<Header />);
+    expect(screen.queryByTestId('store-header-slogan')).toBeNull();
   });
 
   it('renders the shell: logo, actions, search modal, cart, and the hook slots', () => {
