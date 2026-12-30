@@ -535,12 +535,12 @@ body.ej-header-over {
 
 /* ---------- Ehab Jasser header: big centred logo, slogan beside it ---------- */
 .site-header--lite {
-  .site-header__brand img { height: 64px; max-width: 200px; }
-  .site-header__bar.is-scrolled .site-header__brand img { height: 46px; }
+  .site-header__brand img { height: 40px; max-width: 160px; }
+  .site-header__bar.is-scrolled .site-header__brand img { height: 34px; }
 
   @media (max-width: 767px) {
-    .site-header__brand img { height: 42px; }
-    .site-header__bar.is-scrolled .site-header__brand img { height: 36px; }
+    .site-header__brand img { height: 32px; }
+    .site-header__bar.is-scrolled .site-header__brand img { height: 28px; }
   }
 }
 
