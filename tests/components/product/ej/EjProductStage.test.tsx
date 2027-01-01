@@ -18,7 +18,7 @@ vi.mock('../../../../app/components/product/PriceAmount', () => ({
   PriceAmount: ({ amount }: { amount: unknown }) => <span data-testid="price">{String(amount)}</span>,
 }));
 
-import { EjProductStage, stageCandidates, stagePhoto, stagePhotos } from '../../../../app/components/product/ej/EjProductStage';
+import { EjProductStage, stageAllowed, stageCandidates, stagePhoto, stagePhotos } from '../../../../app/components/product/ej/EjProductStage';
 import { noteFor, notesFromTags } from '../../../../app/components/product/ej/noteMatch';
 import { findCap } from '../../../../app/components/product/ej/bottle';
 
@@ -127,6 +127,22 @@ describe('EjProductStage', () => {
     const off = render(<EjProductStage product={product()} />);
     expect(off.container.querySelector('.ej-stage')).toBeNull();
     delete settings.ej_stage_enabled;
+  });
+
+  it('shows the stage only on the perfumes listed in the settings', () => {
+    expect(stageAllowed({ id: 7, name: '1926' }, '')).toBe(true);
+    expect(stageAllowed({ id: 7, name: '1926' }, null)).toBe(true);
+    expect(stageAllowed({ id: 1223970452, name: 'برقموت' }, '1223970452, 1146139238')).toBe(true);
+    expect(stageAllowed({ id: 1146139238, name: 'ڤيلور Velour' }, 'p1146139238')).toBe(true);
+    expect(stageAllowed({ id: 5, name: 'ڤيلور Velour' }, '1926، velour')).toBe(true);
+    expect(stageAllowed({ id: 45351333, name: 'ساوث' }, '1223970452, 1146139238')).toBe(false);
+    settings.ej_stage_products = '99';
+    const hidden = render(<EjProductStage product={product()} />);
+    expect(hidden.container.querySelector('.ej-stage')).toBeNull();
+    settings.ej_stage_products = '7';
+    const shown = render(<EjProductStage product={product()} />);
+    expect(shown.container.querySelector('.ej-stage')).not.toBeNull();
+    delete settings.ej_stage_products;
   });
 
   it('adds a music button only when a music link is set', () => {

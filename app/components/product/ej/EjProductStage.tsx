@@ -51,6 +51,22 @@ export function stagePhoto(product: Pick<Product, 'image' | 'images'>): string |
   return stagePhotos(product)[0];
 }
 
+/**
+ * Whether the merchant's list allows the stage on this product. The list holds product
+ * numbers or names, separated by commas (Arabic or Latin); a name matches when the
+ * product's name contains it. An empty list allows every product.
+ */
+export function stageAllowed(product: Pick<Product, 'id' | 'name'>, list?: string | null): boolean {
+  const items = (list ?? '')
+    .split(/[,،\n]/)
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  if (!items.length) return true;
+  const id = String(product.id ?? '').toLowerCase();
+  const name = String(product.name ?? '').toLowerCase();
+  return items.some((x) => x === id || x === `p${id}` || (!!name && name.includes(x)));
+}
+
 function hasWebGL() {
   try {
     const c = document.createElement('canvas');
@@ -62,6 +78,7 @@ function hasWebGL() {
 
 interface ThemeStageSettings {
   ej_stage_enabled?: boolean;
+  ej_stage_products?: string | null;
   ej_music_url?: string;
   ej_music_volume?: number | string;
 }
@@ -75,7 +92,7 @@ export function EjProductStage({ product }: { product: Product }) {
   const candidatesKey = stageCandidates(product).join('|');
   const [chosen, setChosen] = useState<string | null>(null);
   const photo = chosen ?? photos[0];
-  const enabled = settings.ej_stage_enabled !== false && !!photo;
+  const enabled = settings.ej_stage_enabled !== false && stageAllowed(product, settings.ej_stage_products) && !!photo;
   const notes: StageNote[] = useMemo(() => notesFromTags((product.tags ?? []).map((x) => x.name)), [product.tags]);
 
   const rootRef = useRef<HTMLElement>(null);
