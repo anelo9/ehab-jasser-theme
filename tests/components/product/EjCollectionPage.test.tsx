@@ -34,8 +34,7 @@ vi.mock('../../../app/components/product/ProductListPage', () => ({
 
 import {
   EjCollectionPage,
-  collectionCover,
-  notesOf,
+  collectionScreens,
   plainExcerpt,
   productMedia,
 } from '../../../app/components/product/EjCollectionPage';
@@ -84,51 +83,52 @@ describe('EjCollectionPage', () => {
   });
 
   it('keeps photos and videos, and skips the cut-out PNG', () => {
-    expect(productMedia(product({}))).toEqual([
-      { image: 'south.jpg' },
+    const media = productMedia(product({}));
+    expect(media).toEqual([
+      { image: 'south.jpg', video: undefined },
       { image: 'clip.jpg', video: 'https://cdn.x/clip.mp4' },
     ]);
   });
 
   it('uses the cut-out when it is the only picture', () => {
-    expect(productMedia(product({ images: [{ url: 'only.png' }] }))).toEqual([{ image: 'only.png', cutout: true }]);
+    const media = productMedia(product({ images: [{ url: 'only.png' }] }));
+    expect(media).toEqual([{ image: 'only.png', video: undefined, contain: true }]);
   });
 
-  it('takes the category image as the cover, else the first perfume photo', () => {
-    expect(collectionCover({ id: 9, name: 'x', url: '/c', image: 'cover.jpg' }, [product({})])).toEqual({ image: 'cover.jpg' });
-    expect(collectionCover(undefined, [product({ images: [{ url: 'a.png' }] }), product({})])).toEqual({ image: 'south.jpg' });
-    expect(collectionCover(undefined, [])).toBeUndefined();
+  it('builds a collection hero, then one hero per perfume', () => {
+    const screens = collectionScreens(
+      { id: 9, name: 'عطور اتجاهات', url: '/c9', description: 'Four directions.' },
+      'Directions',
+      [product({}), product({ id: 2, name: 'North', url: '/north/p2', subtitle: 'Cold and clean', tags: [] })],
+      { collection: 'الكولكشن', discover: 'اكتشف' }
+    );
+    expect(screens).toHaveLength(3);
+    expect(screens[0]).toMatchObject({ eyebrow: 'الكولكشن', title: 'عطور اتجاهات', text: 'Four directions.' });
+    expect(screens[0].button).toBeUndefined();
+    expect(screens[0].media[0]).toEqual({ image: 'south.jpg', video: undefined });
+    expect(screens[1]).toMatchObject({
+      eyebrow: 'عنبر · صندل',
+      title: 'South',
+      text: 'A warm amber scent.',
+      button: 'اكتشف',
+      url: '/south/p1',
+    });
+    expect(screens[2]).toMatchObject({ title: 'North', text: 'Cold and clean', url: '/north/p2' });
   });
 
-  it('shows the notes from the tags', () => {
-    expect(notesOf(product({}))).toBe('عنبر · صندل');
-    expect(notesOf(product({ tags: [], promotion_title: 'New' }))).toBe('New');
-  });
-
-  it('renders the cover, the introduction, one row per perfume and the quote', () => {
+  it('renders every perfume as a full-screen screen with a Discover link', () => {
     const { container, getByRole } = render(
-      <EjCollectionPage
-        {...listing([product({}), product({ id: 2, name: 'North', url: '/north/p2', subtitle: 'Cold and clean' })])}
-      />
+      <EjCollectionPage {...listing([product({}), product({ id: 2, name: 'North', url: '/north/p2' })])} />
     );
     expect(getByRole('heading', { level: 1 }).textContent).toBe('عطور اتجاهات');
-    expect(container.querySelector('.ej-coll-intro__text')?.textContent).toBe('Four directions.');
-    const rows = container.querySelectorAll('.ej-coll-row');
-    expect(rows).toHaveLength(2);
-    expect(rows[1].classList.contains('ej-coll-row--flip')).toBe(true);
-    expect(rows[0].querySelector('.ej-coll-row__eyebrow')?.textContent).toBe('عنبر · صندل');
-    expect(rows[0].querySelector('.ej-coll-row__desc')?.textContent).toBe('A warm amber scent.');
-    expect(rows[1].querySelector('.ej-coll-row__desc')?.textContent).toBe('Cold and clean');
-    expect([...container.querySelectorAll('a.ej-coll-btn')].map((a) => a.getAttribute('href'))).toEqual([
-      '/south/p1',
-      '/north/p2',
-    ]);
-    expect(container.querySelector('.ej-coll-quote__text')?.textContent).toBe('العطر قصيدة بليّا حروف');
+    expect(container.querySelectorAll('.ej-screen')).toHaveLength(3);
+    const links = [...container.querySelectorAll('a.ej-btn')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/south/p1', '/north/p2']);
   });
 
   it('opens categories as collection pages and leaves other listings as a grid', () => {
     const cat = render(<EjListingPage {...listing([product({})])} />);
-    expect(cat.container.querySelector('.ej-coll')).not.toBeNull();
+    expect(cat.container.querySelector('.ej-collection-page')).not.toBeNull();
     cat.unmount();
 
     const search = render(<EjListingPage {...listing([product({})], 'search')} />);

@@ -28,7 +28,7 @@ import { useEjMusic } from './useEjMusic';
 const SLIDE_WIDTHS = [640, 828, 1080, 1280, 1920] as const;
 const YOUTUBE_DEFAULT_SECONDS = 20;
 
-interface MediaItem {
+export interface MediaItem {
   image?: string;
   mobile_image?: string;
   video?: string;
@@ -37,7 +37,7 @@ interface MediaItem {
   contain?: boolean;
 }
 
-interface ScreenData {
+export interface ScreenData {
   media: MediaItem[];
   eyebrow?: string;
   title?: string;
@@ -47,6 +47,8 @@ interface ScreenData {
 }
 
 export interface EjShowcaseProps {
+  /** Screens built by the caller (collection pages); when set, the `sN_*` fields of `data` are ignored. */
+  screens?: ScreenData[];
   data: {
     image_seconds?: number | string;
     header_over?: boolean;
@@ -475,10 +477,10 @@ function Screen({
 
 
 /* ---------- the block ---------- */
-export const EjShowcase = memo(function EjShowcase({ data }: EjShowcaseProps) {
+export const EjShowcase = memo(function EjShowcase({ data, screens: givenScreens }: EjShowcaseProps) {
   const { t } = useTranslation();
   const motionAllowed = useMotionAllowed();
-  const screens = screensFrom(data);
+  const screens = givenScreens ?? screensFrom(data);
   const imageSeconds = seconds(data.image_seconds) ?? 6;
   // Same test as the block wrapper in router.tsx (`s-block--ej-first`): Salla may send the
   // first block's position as 0, null, undefined or an empty string.

@@ -24,7 +24,7 @@ export interface CollectionTile {
 
 export function collectionTile(cat: Category, products: Product[] | undefined, soon: string): CollectionTile {
   const names = (products ?? []).map((p) => p.name).filter(Boolean);
-  const photo = (products ?? []).map((p) => productMedia(p).find((m) => !m.video && !m.cutout)?.image).find(Boolean);
+  const photo = (products ?? []).map((p) => productMedia(p).find((m) => !m.video)?.image).find(Boolean);
   return {
     image: cat.image || photo || undefined,
     title: cat.name,
