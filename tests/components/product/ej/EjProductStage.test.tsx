@@ -18,7 +18,7 @@ vi.mock('../../../../app/components/product/PriceAmount', () => ({
   PriceAmount: ({ amount }: { amount: unknown }) => <span data-testid="price">{String(amount)}</span>,
 }));
 
-import { EjProductStage, stagePhoto, stagePhotos } from '../../../../app/components/product/ej/EjProductStage';
+import { EjProductStage, stageCandidates, stagePhoto, stagePhotos } from '../../../../app/components/product/ej/EjProductStage';
 import { noteFor, notesFromTags } from '../../../../app/components/product/ej/noteMatch';
 import { findCap } from '../../../../app/components/product/ej/bottle';
 
@@ -94,6 +94,16 @@ describe('EjProductStage', () => {
       images: [{ url: 'https://cdn.salla.sa/x/white.png' }, { url: 'https://cdn.salla.sa/x/box.jpg' }, { url: 'https://cdn.salla.sa/x/cut.png' }],
     } as Partial<Product>);
     expect(stagePhotos(p)).toEqual(['https://cdn.salla.sa/x/white.png', 'https://cdn.salla.sa/x/cut.png']);
+  });
+
+  it('also tries WebP images, as Salla saves new uploads as WebP', () => {
+    const p = product({
+      image: { url: 'https://cdn.salla.sa/x/white.png' },
+      images: [{ url: 'https://cdn.salla.sa/x/white.png' }, { url: 'https://cdn.salla.sa/x/box.jpg' }, { url: 'https://cdn.salla.sa/x/cut-standard.webp' }],
+    } as Partial<Product>);
+    expect(stageCandidates(p)).toEqual(['https://cdn.salla.sa/x/white.png', 'https://cdn.salla.sa/x/cut-standard.webp']);
+    // the stage still turns on only for a product with a PNG
+    expect(stagePhotos(p)).toEqual(['https://cdn.salla.sa/x/white.png']);
   });
 
   it('shows the stage with name, price, buy button and note buttons', () => {

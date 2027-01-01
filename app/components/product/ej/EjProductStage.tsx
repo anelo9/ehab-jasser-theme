@@ -33,6 +33,19 @@ export function stagePhotos(product: Pick<Product, 'image' | 'images'>): string[
   return [...new Set(urls)];
 }
 
+/**
+ * Images that may hold the cut-out bottle: every PNG, plus WebP images — Salla now
+ * saves new uploads as WebP, so a transparent bottle uploaded today arrives as .webp.
+ * Main image first, without repeats. Only a really transparent one is used from here;
+ * the stage itself still turns on only for a product with a PNG (see stagePhotos).
+ */
+export function stageCandidates(product: Pick<Product, 'image' | 'images'>): string[] {
+  const list = [product.image, ...(product.images ?? [])].filter(Boolean);
+  const ok = (u?: string) => !!u && /\.(png|webp)(\?|$|#)/i.test(u.split('/').pop() || '');
+  const urls = list.filter((i) => i && i.type !== 'video' && ok(i.url)).map((i) => i!.url as string);
+  return [...new Set(urls)];
+}
+
 /** The first PNG among the product's images (main image first). */
 export function stagePhoto(product: Pick<Product, 'image' | 'images'>): string | undefined {
   return stagePhotos(product)[0];
@@ -59,6 +72,7 @@ export function EjProductStage({ product }: { product: Product }) {
   const settings = (theme?.settings ?? {}) as ThemeStageSettings;
   const photos = stagePhotos(product);
   const photosKey = photos.join('|');
+  const candidatesKey = stageCandidates(product).join('|');
   const [chosen, setChosen] = useState<string | null>(null);
   const photo = chosen ?? photos[0];
   const enabled = settings.ej_stage_enabled !== false && !!photo;
@@ -96,16 +110,17 @@ export function EjProductStage({ product }: { product: Product }) {
   }, [enabled]);
 
   // Prepare the bottle (cap detection) and decide whether 3D can run. Product photos are
-  // often PNGs on a white background: use the first PNG that is really cut out, and only
-  // fall back to the first PNG when none is.
+  // often PNGs on a white background: use the first PNG or WebP that is really cut out,
+  // and only fall back to the first PNG when none is.
   useEffect(() => {
     const list = photosKey ? photosKey.split('|') : [];
+    const tries = candidatesKey ? candidatesKey.split('|') : list;
     if (!enabled || !list.length) return;
     let alive = true;
     if (!hasWebGL()) return;
     (async () => {
       const { loadBottle } = await import('./bottle');
-      for (const url of list) {
+      for (const url of tries) {
         try {
           const b = await loadBottle(url, 900, { requireTransparent: true });
           if (!alive) return;
@@ -126,7 +141,7 @@ export function EjProductStage({ product }: { product: Product }) {
     return () => {
       alive = false;
     };
-  }, [enabled, photosKey]);
+  }, [enabled, photosKey, candidatesKey]);
 
   const volume = Math.min(1, Math.max(0.05, (Number(settings.ej_music_volume) || 45) / 100));
   const music = useEjMusic(enabled ? settings.ej_music_url || undefined : undefined, volume, true);
