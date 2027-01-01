@@ -122,7 +122,10 @@
       "discover": "Discover",
       "soon": "Coming soon",
       "all_collections": "All collections",
-      "collections_eyebrow": "Our collections"
+      "collections_eyebrow": "Our collections",
+      "quote": "Perfume is a poem without letters",
+      "quote_by": "Ehab Jasser, perfumer",
+      "quote_label": "A word from the perfumer"
     }
   }
 }
