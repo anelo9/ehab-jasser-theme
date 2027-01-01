@@ -35,7 +35,7 @@ import { EjCollections, EjHero, EjIntro, EjSplit } from './components/home/ej/Ej
 import { ProductListSkeleton } from './components/product/ProductListSkeleton';
 
 const ProductListPage = lazy(() =>
-  import('./components/product/EjListingPage').then((m) => ({ default: m.EjListingPage }))
+  import('./components/product/ProductListPage').then((m) => ({ default: m.ProductListPage }))
 );
 
 // Register theme-level hooks (AddProductToast, DigitalFilesSettings, etc.)
