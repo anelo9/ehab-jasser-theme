@@ -117,7 +117,12 @@
       "fullscreen": "Fullscreen",
       "item": "Item",
       "screen": "Screen",
-      "screens": "Showcase screens"
+      "screens": "Showcase screens",
+      "collection": "The collection",
+      "discover": "Discover",
+      "soon": "Coming soon",
+      "all_collections": "All collections",
+      "collections_eyebrow": "Our collections"
     }
   }
 }

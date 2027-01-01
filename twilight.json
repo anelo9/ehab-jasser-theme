@@ -600,6 +600,28 @@
             "selected": true
         },
         {
+            "id": "ej_collection_showcase",
+            "type": "boolean",
+            "format": "switch",
+            "label": "صفحات الكولكشن بعرض كامل",
+            "description": "عند فتح أي تصنيف (كولكشن) من القائمة: هيرو بعرض الشاشة للكولكشن، ثم هيرو لكل عطر فيه بصوره أو الفيديو، واسمه، ووصف قصير، وزر «اكتشف». أطفئه لعرض شبكة المنتجات العادية.",
+            "icon": "sicon-toggle-off",
+            "required": false,
+            "value": true,
+            "selected": true
+        },
+        {
+            "id": "ej_all_collections",
+            "type": "boolean",
+            "format": "switch",
+            "label": "صفحة «كل المنتجات» تعرض المجموعات",
+            "description": "صفحة جميع المنتجات (/products) تعرض المجموعات كبطاقات: صورة المجموعة، اسمها، وأسماء عطورها، وكل بطاقة تفتح صفحة المجموعة. أطفئه لعرض كل المنتجات في شبكة.",
+            "icon": "sicon-toggle-off",
+            "required": false,
+            "value": true,
+            "selected": true
+        },
+        {
             "id": "ej_music_url",
             "type": "string",
             "format": "url",

@@ -117,7 +117,12 @@
       "fullscreen": "ملء الشاشة",
       "item": "العنصر",
       "screen": "الشاشة",
-      "screens": "شاشات العرض"
+      "screens": "شاشات العرض",
+      "collection": "الكولكشن",
+      "discover": "اكتشف",
+      "soon": "قريباً",
+      "all_collections": "كل المجموعات",
+      "collections_eyebrow": "مجموعاتنا"
     }
   }
 }
