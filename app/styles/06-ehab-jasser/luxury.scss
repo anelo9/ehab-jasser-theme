@@ -1095,3 +1095,14 @@ body.ej-header-over {
   .ej-stage::after, .ej-stage__beam, .ej-stage__main > *, .ej-stage__notes, .ej-stage__hint, .ej-stage__hint i, .ej-stage__still { animation: none !important; }
   .ej-stage::after { opacity: 0; }
 }
+
+/* All collections page: room above the tiles, and the "browse all products" button under them */
+.ej-all-collections {
+  padding-top: calc(var(--ej-header-h, 72px) + var(--ej-space, 64px) * 0.5);
+
+  &__more {
+    display: flex;
+    justify-content: center;
+    padding-block: 0 var(--ej-space, 64px);
+  }
+}

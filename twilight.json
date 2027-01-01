@@ -611,6 +611,17 @@
             "placeholder": "1926، ڤيلور"
         },
         {
+            "id": "ej_all_collections",
+            "type": "boolean",
+            "format": "switch",
+            "label": "صفحة «كل المنتجات» تعرض المجموعات",
+            "description": "صفحة جميع المنتجات تعرض المجموعات كبطاقات (صورة المجموعة واسمها وأسماء عطورها)، وتحتها زر «تصفّح جميع المنتجات» يفتح كل العطور في شبكة. أطفئه لعرض الشبكة مباشرة.",
+            "icon": "sicon-toggle-off",
+            "required": false,
+            "value": true,
+            "selected": true
+        },
+        {
             "id": "ej_music_url",
             "type": "string",
             "format": "url",
